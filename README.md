@@ -1,9 +1,7 @@
 # Hebrew Reader
 
-A self-contained web page for learning to read Hebrew.
+The live app is at https://ingoor.github.io/hebrew-reader.html and its source file lives in the
+[ingoor.github.io](https://github.com/ingoor/ingoor.github.io) repo (`hebrew-reader.html`).
 
-Live site: https://ingoor.github.io/hebrew-reader/
-
-- `hebrew-reader.html` is the app (single file, no build step).
-- `index.html` redirects to it, so the site root works.
-- `handoff hebrew reader.md` holds the project handoff notes.
+This repo keeps the project handoff notes (`handoff hebrew reader.md`). Its old Pages address
+redirects to the new URL.
