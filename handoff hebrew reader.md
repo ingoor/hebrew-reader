@@ -1,0 +1,84 @@
+This is a handoff from an earlier chat. Check it against the files in this folder, then confirm the next step with me before changing anything.
+
+## GOAL
+
+A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web address or pasted text, see English translations, hear words and sentences spoken in Hebrew, and build a vocabulary list for practice. One self-contained HTML file, opened in Chrome on a PC and on Android.
+
+## DECISIONS (and why)
+
+- **One HTML file**, downloaded and opened locally — not a hosted page.
+- **Online translation**, not an offline dictionary: best coverage. Google's free web endpoint first, MyMemory as fallback.
+- **Vocabulary in browser storage plus export/import JSON backup.**
+- **Scrolling is continuous** and carries on into the next section; Previous/Next also kept.
+- **Vocabulary panel**: side panel on PC, split screen on Android (reader above, vocabulary below).
+- **Archived words** are shown dimmed with a Restore button; hidden by default.
+- **Delete** a word for good, with a confirmation step.
+- **PDFs are reflowed text** (layout and images dropped), one section per page. Scanned pages go through OCR (Tesseract.js), accepting the large download and slower speed.
+- **Web pages go through Jina Reader in HTML mode** (`X-Return-Format: html`) and Mozilla Readability picks the main article. An earlier Markdown version of this was rejected because it lost the page structure. Main article only; the last URL is fetched again at each startup.
+- **Pasted text keeps its formatting** (headings, lists, tables) and is remembered and reopened at startup.
+- **Selecting sentences** uses the phone's own long-press selection on Android (not a custom sentence mode).
+- **Tapping a word on Android** reads it aloud and opens a popup with the translation and an "Add to vocabulary" button, because hover and right-click do not exist there.
+- **Interface was fully redesigned** in the last round, with a progress bar for loading and in-page error cards rather than only small messages.
+
+## MY REQUIREMENTS AND PREFERENCES
+
+- Do not make assumptions. Ask before starting if anything is unclear, and give clear choices to pick from instead of asking for typed answers.
+- Change the existing file rather than rewriting it from scratch.
+- Say plainly what was changed and what could not be tested.
+
+## CURRENT STATUS
+
+`hebrew-reader.html` is complete and working. Features in the current version:
+
+**Reading**
+- Opens EPUB, PDF, a web address, or pasted text. Continuous scroll across sections; mouse wheel on PC, swipe on Android.
+- Remembers the last opened item and the scroll position, and reopens it at startup. Files are kept in IndexedDB; for a URL only the address is kept and the page is fetched again.
+- Toolbar: one **Open** menu (file / web address / paste), document name, position chip with ‹ ›, Vocabulary button with count, settings (☰) holding theme, text size and speech speed.
+- Reading-progress line under the toolbar. On a phone the toolbar slides away when scrolling down and returns when scrolling up. Touch targets at least 44px.
+- **Contents panel** (opened from the position chip or `c`): chapter list from the EPUB's TOC (nav.xhtml or toc.ncx) or the PDF outline, a "go to number" box, and the current chapter highlighted.
+- Drag and drop a file anywhere on the page.
+- Keyboard: `n` next, `p` previous, `c` contents, `v` vocabulary, `s` speak again, `o` open menu, `+` / `−` text size, `Esc` close.
+
+**Words and sentences**
+- Hover a word (PC) for the translation; click or tap to hear it; tap on Android also opens a popup with translation and "Add to vocabulary"; right-click on PC adds it.
+- Select several words or sentences (mouse drag, or long-press and handles on Android): read aloud and translated in a popup with "Read again" and "Close". A single selected word is ignored.
+- Long speech is split into chunks so Chrome does not cut it off; long selections are translated in parts, capped at 12 parts.
+
+**Vocabulary**
+- Search box, sort (newest / oldest / random with Shuffle), archive and restore, delete with confirmation, export and import JSON, archived count, speech-speed slider.
+- Words in the vocabulary get a dotted underline in the text; archived ones do not.
+
+**Testing done** (headless Chromium, with the CDN libraries served locally because the sandbox blocks CDNs): EPUB with chapters, PDF with pages, hover translation, right-click add, vocabulary search and badge, keyboard next, jump box, sentence selection, error card, mobile layout at 360px and 412px. No console errors.
+
+**Never tested**: real speech synthesis, the live Google/MyMemory translation endpoints, the live Jina Reader request, OCR, and the app on a real Android device.
+
+## NEXT STEPS
+
+Nothing is in progress. Open items, in no particular order:
+
+1. Confirm on a real Android phone that tap-to-speak, the popup, long-press selection and the split screen behave.
+2. Confirm the Jina Reader HTML request works from a local `file://` page — the `X-Return-Format: html` header may be blocked. Fallback plan if it fails: public CORS proxies tried one after another.
+3. Possible features discussed but not built: add a selected sentence to the vocabulary, a switch to flip reversed Hebrew in PDFs, an offline dictionary, un-archive from the text itself.
+
+## OPEN QUESTIONS
+
+- Does the Jina Reader HTML mode actually work from a local file in Chrome? (unconfirmed)
+- Do real Hebrew PDFs come out in the right order? Some PDFs store Hebrew reversed, and two-column layouts may read out of order. (unconfirmed)
+
+## KEY FACTS (exact names, numbers, links, code)
+
+- Libraries loaded from CDNs at runtime: JSZip 3.10.1, pdf.js 3.11.174 (worker from the same CDN path), Tesseract.js 5.1.1 (`heb`, loaded only when a scanned page appears), Mozilla Readability 0.5.0 (loaded on first URL use), fonts Assistant and Frank Ruhl Libre from Google Fonts.
+- Translation endpoints: `https://translate.googleapis.com/translate_a/single?client=gtx&sl=iw&tl=en&dt=t&q=…` then `https://api.mymemory.translated.net/get?langpair=he|en&q=…`
+- Page fetch: `https://r.jina.ai/<url>` with header `X-Return-Format: html`.
+- Speech: `SpeechSynthesisUtterance` with `lang = 'he-IL'`, rate from the slider (default 0.8, range 0.5–1.4). A Hebrew voice must be installed on the device.
+- Browser storage keys: `hv` vocabulary, `ht` theme, `hp` reading position, `hfs` text size, `hrate` speech speed, `lk` last item kind (`file` / `url` / `paste`), `lu` last web address. IndexedDB database `hr`, store `k`, key `book` holds the last file or pasted HTML.
+- Palette: `--bg #e4e3dd`, `--paper #fcfcfa`, `--ink #191b1c`, `--mut #666c70`, `--acc #0e5c53`, `--line #d2d1ca`, `--hl #f6dd93`; dark mode `--bg #121517`, `--paper #1b1f21`, `--ink #e7e8e4`, `--acc #5bc9b6`.
+- Hebrew word matching: `/[\u05D0-\u05EA\u0591-\u05BD\u05BF\u05C1\u05C2\u05C7\u05F3\u05F4]+/g`; vowel marks stripped with `/[\u0591-\u05C7]/g` for the vocabulary key.
+- `#tail` spacer: its height is set so the last section can be scrolled to the top; without it, jumping to the last chapter of a short document fails.
+
+## FILES IN THE PROJECT FOLDER
+
+- `hebrew-reader.html` — the whole app, latest version (54,867 bytes). The only source file; no build step.
+- `handoff.md` — this file.
+
+Not included: a `hebrew-reader-project.zip` made earlier in the chat holds an older version of the app plus a summary, and is now out of date. Ignore it.
