@@ -14,7 +14,8 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - **Archived words** are shown dimmed with a Restore button; hidden by default.
 - **Delete** a word for good, with a confirmation step.
 - **PDFs are reflowed text** (layout and images dropped), one section per page. Scanned pages go through OCR (Tesseract.js), accepting the large download and slower speed.
-- **Web pages go through Jina Reader in HTML mode** (`X-Return-Format: html`) and Mozilla Readability picks the main article. An earlier Markdown version of this was rejected because it lost the page structure. Main article only; the last URL is fetched again at each startup.
+- **Web pages go through Jina Reader in HTML mode** (`X-Return-Format: html`) and Mozilla Readability picks the main article. An earlier Markdown version of this was rejected because it lost the page structure. Main article only; the last URL is fetched again at each startup. If Jina refuses (a 403 was seen on ynet.co.il from the Boox, not reproducible on the PC), microlink.io is tried next.
+- **Front pages are shown as headlines**, each with an "Open article" button; the article then has "Back to headlines". Readability alone dropped nearly all headlines on ynet's front page.
 - **Pasted text keeps its formatting** (headings, lists, tables) and is remembered and reopened at startup.
 - **Selecting sentences** uses the phone's own long-press selection on Android (not a custom sentence mode).
 - **Tapping a word on Android** reads it aloud and opens a popup with the translation and an "Add to vocabulary" button, because hover and right-click do not exist there.
@@ -69,7 +70,7 @@ Nothing is in progress. Open items, in no particular order:
 
 - Libraries loaded from CDNs at runtime: JSZip 3.10.1, pdf.js 3.11.174 (worker from the same CDN path), Tesseract.js 5.1.1 (`heb`, loaded only when a scanned page appears), Mozilla Readability 0.5.0 (loaded on first URL use), fonts Assistant and Frank Ruhl Libre from Google Fonts.
 - Translation endpoints: `https://translate.googleapis.com/translate_a/single?client=gtx&sl=iw&tl=en&dt=t&q=…` then `https://api.mymemory.translated.net/get?langpair=he|en&q=…`
-- Page fetch: `https://r.jina.ai/<url>` with header `X-Return-Format: html`.
+- Page fetch: `https://r.jina.ai/<url>` with header `X-Return-Format: html`, then `https://api.microlink.io/?url=<url>&meta=false&data.html.selector=html&data.html.type=html` (free, limited use). Both confirmed working from the hosted page on 25 Dec 2026. allorigins, codetabs, corsproxy.io and cors.lol were tried and do not work without a key or at all.
 - Speech: `SpeechSynthesisUtterance` with `lang = 'he-IL'`, rate from the slider (default 0.8, range 0.5–1.4). A Hebrew voice must be installed on the device.
 - Browser storage keys: `hv` vocabulary, `ht` theme, `hp` reading position, `hfs` text size, `hrate` speech speed, `lk` last item kind (`file` / `url` / `paste`), `lu` last web address. IndexedDB database `hr`, store `k`, key `book` holds the last file or pasted HTML.
 - Palette: `--bg #e4e3dd`, `--paper #fcfcfa`, `--ink #191b1c`, `--mut #666c70`, `--acc #0e5c53`, `--line #d2d1ca`, `--hl #f6dd93`; dark mode `--bg #121517`, `--paper #1b1f21`, `--ink #e7e8e4`, `--acc #5bc9b6`.
