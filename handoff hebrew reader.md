@@ -14,14 +14,15 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - **Archived words** are shown dimmed with a Restore button; hidden by default.
 - **Delete** a word for good, with a confirmation step.
 - **PDFs are reflowed text** (layout and images dropped), one section per page. Scanned pages go through OCR (Tesseract.js), accepting the large download and slower speed.
-- **Web pages go through Jina Reader in HTML mode** (`X-Return-Format: html`) and Mozilla Readability picks the main article. An earlier Markdown version of this was rejected because it lost the page structure. Main article only; the last URL is fetched again at each startup. If Jina refuses (a 403 was seen on ynet.co.il from the Boox, not reproducible on the PC), microlink.io is tried next.
+- **Web pages go through Jina Reader in HTML mode** (`X-Return-Format: html`) and Mozilla Readability picks the main article. An earlier Markdown version of this was rejected because it lost the page structure. Main article only. If Jina refuses (a 403 was seen on ynet.co.il from the Boox, not reproducible on the PC), microlink.io is tried next.
 - **Front pages are shown as headlines**, each with an "Open article" button; the article then has "Back to headlines". Readability alone dropped nearly all headlines on ynet's front page.
-- **Pasted text keeps its formatting** (headings, lists, tables) and is remembered and reopened at startup.
+- **Pasted text keeps its formatting** (headings, lists, tables).
 - **Selecting sentences** uses the phone's own long-press selection on Android (not a custom sentence mode).
 - **Tapping a word on Android** reads it aloud and opens a popup with the translation and an "Add to vocabulary" button, because hover and right-click do not exist there.
 - **A pen behaves like a finger for tapping** (popup with "Add to vocabulary"), but drawing it across the text selects whole words instead of scrolling. A pen started in the page margin still scrolls. Done with touch events that take over the move, because Chrome on Android scrolls on a pen drag.
 - **Screen direction** uses the browser's orientation lock. The installed app may lock directly; a browser tab needs full screen, so the app enters it, and leaving full screen returns to Auto. If the device refuses, a message says so.
-- **New texts are written by Claude through the API**, called directly from the page with Ingo's own API key. The key is typed once per device and stays in that browser; it must never be in the code or a repository. Default model Opus 5.6 (Ingo's choice), changeable in the form.
+- **Recent list (last 20)**: articles open from the saved copy, news front pages are fetched again (Ingo's choice, 25 Dec 2026). Startup opens the top item by the same rule.
+- **New texts are written by Google Gemini on its free tier** (25 Dec 2026). A paid Claude API key was built first and rejected: Ingo already pays for a Claude plan and wants no extra cost. The Gemini key is typed once per device and stays in that browser; it must never be in the code or a repository. Google may use free-tier content to improve its products.
 - **Interface was fully redesigned** in the last round, with a progress bar for loading and in-page error cards rather than only small messages.
 
 ## MY REQUIREMENTS AND PREFERENCES
@@ -36,31 +37,42 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 
 **Reading**
 - Opens EPUB, PDF, a web address, or pasted text. Continuous scroll across sections; mouse wheel on PC, swipe on Android.
-- Remembers the last opened item and the scroll position, and reopens it at startup. Files are kept in IndexedDB; for a URL only the address is kept and the page is fetched again.
+- **Recent texts and files** (Open menu, or `r`): the last 20 items, newest first, each with its own reading position and a saved copy. Items can be removed. The top item reopens at startup.
 - Toolbar: one **Open** menu (file / web address / paste), document name, position chip with ‹ ›, Vocabulary button with count, a landscape/portrait button, a dark/light button, settings (☰) holding theme, screen direction, text size and speech speed. The two extra buttons are hidden below 480px; the settings remain.
 - Reading-progress line under the toolbar. On a phone the toolbar slides away when scrolling down and returns when scrolling up. Touch targets at least 44px.
 - **Contents panel** (opened from the position chip or `c`): chapter list from the EPUB's TOC (nav.xhtml or toc.ncx) or the PDF outline, a "go to number" box, and the current chapter highlighted.
 - Drag and drop a file anywhere on the page.
-- Keyboard: `n` next, `p` previous, `c` contents, `v` vocabulary, `s` speak again, `o` open menu, `+` / `−` text size, `Esc` close.
+- Keyboard: `n` next, `p` previous, `c` contents, `v` vocabulary, `s` speak again, `o` open menu, `r` recent list, `+` / `−` text size, `Esc` close.
 
 **Words and sentences**
 - Hover a word (PC) for the translation; click or tap to hear it; tap on Android also opens a popup with translation and "Add to vocabulary"; right-click on PC adds it.
 - Select several words or sentences (mouse drag, or long-press and handles on Android, or drawing across the text with a pen): read aloud and translated in a popup with "Read again" and "Close". A single selected word is ignored.
 - Long speech is split into chunks so Chrome does not cut it off; long selections are translated in parts, capped at 12 parts.
 
-**New texts by Claude** (Open menu or start screen, 25 Dec 2026)
+**New texts by Gemini** (Open menu or start screen)
 - Form: number of words (20 to 1500), difficulty (child, beginner, intermediate, advanced), use words from my vocabulary, vowel marks (on by default for child and beginner), optional topic, model, API key.
 - Without a topic, the form of text and theme are drawn at random. The last 20 titles are sent along so that a new text differs. A random sample of non-archived vocabulary is sent (one word per 8 words of text, 5 to 40).
-- The result opens like pasted text, with its title in the toolbar, and is reopened at startup.
-- Tested only against a simulated Claude API. A real request with a real key has not been tested.
+- If a model's allowance is used up, or it is busy or withdrawn, the next model in `GEN_MODELS` is tried.
+- The result opens like pasted text and enters the recent list as "Written by Gemini" (name prefix `gemini-`).
+- Tested only against a simulated Gemini. A real request with a real key has not been tested.
 
 **Vocabulary**
 - Search box, sort (newest / oldest / random with Shuffle), archive and restore, delete with confirmation, export and import JSON, archived count, speech-speed slider.
 - Words in the vocabulary get a dotted underline in the text; archived ones do not.
 
+**Vocabulary trainer** (25 Dec 2026; opened with Train in the toolbar, in the vocabulary panel or on the start screen, or key `t`)
+- Spaced repetition (SM-2 style: Again / Hard / Good / Easy, next interval shown on each button), daily limit of new words, daily goal, day streak, undo.
+- Exercises: flashcards, multiple choice, listening, typing with an on-screen Hebrew keyboard, handwriting with a pen (self-graded, optional tracing), fill the gap in the saved sentence, matching pairs, and a smart mix that chooses by strength.
+- Words due come first; when nothing is due, extra practice leaves the review dates alone. Matching pairs never changes them.
+- Word groups: all, last 7 days, difficult, or by source document. Add words as a list, 200 starter words in 10 topics (ticked by the user, never added by themselves), edit a word, note, sentence, statistics, options.
+- Learned = next review at least 21 days away. By default the user is then asked whether to archive the word.
+- Tested in headless Chromium only. Not tested: a real pen and real speech.
+
 **Testing done** (headless Chromium, with the CDN libraries served locally because the sandbox blocks CDNs): EPUB with chapters, PDF with pages, hover translation, right-click add, vocabulary search and badge, keyboard next, jump box, sentence selection, error card, mobile layout at 360px and 412px. No console errors.
 
 Pen, dark/light and screen direction were tested in headless Chromium with a simulated pen and a simulated orientation lock (25 Dec 2026).
+
+The recent list was tested in headless Chromium, including the upgrade from the version before it (25 Dec 2026).
 
 **Never tested**: a real pen and real screen rotation on the Boox, real speech synthesis, the live Google/MyMemory translation endpoints, the live Jina Reader request, OCR, and the app on a real Android device.
 
@@ -82,9 +94,11 @@ Nothing is in progress. Open items, in no particular order:
 - Libraries loaded from CDNs at runtime: JSZip 3.10.1, pdf.js 3.11.174 (worker from the same CDN path), Tesseract.js 5.1.1 (`heb`, loaded only when a scanned page appears), Mozilla Readability 0.5.0 (loaded on first URL use), fonts Assistant and Frank Ruhl Libre from Google Fonts.
 - Translation endpoints: `https://translate.googleapis.com/translate_a/single?client=gtx&sl=iw&tl=en&dt=t&q=…` then `https://api.mymemory.translated.net/get?langpair=he|en&q=…`
 - Page fetch: `https://r.jina.ai/<url>` with header `X-Return-Format: html`, then `https://api.microlink.io/?url=<url>&meta=false&data.html.selector=html&data.html.type=html` (free, limited use). Both confirmed working from the hosted page on 25 Dec 2026. allorigins, codetabs, corsproxy.io and cors.lol were tried and do not work without a key or at all.
-- Claude: `https://api.anthropic.com/v1/messages`, version `2026-10-21`, header `anthropic-dangerous-direct-browser-access: true`, streamed, JSON output (title, paragraphs), effort medium. Opus and Sonnet also send `fallbacks: "default"` with beta `server-side-fallback-2026-07-01`.
+- Gemini: `https://generativelanguage.googleapis.com/v1beta/models/<model>:streamGenerateContent?alt=sse`, header `x-goog-api-key`, JSON output (title, paragraphs). Models: `gemini-helium`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`. Free keys: https://aistudio.google.com/apikey
+- Browser storage of the text generator: `hgkey` Gemini API key, `hgen` form settings, `hgt` titles of the last 20 generated texts.
 - Speech: `SpeechSynthesisUtterance` with `lang = 'he-IL'`, rate from the slider (default 0.8, range 0.5–1.4). A Hebrew voice must be installed on the device.
-- Browser storage keys: `hv` vocabulary, `ht` theme, `hp` reading position, `hfs` text size, `hrate` speech speed, `hori` screen direction (`auto` / `portrait` / `landscape`), `lk` last item kind (`file` / `url` / `paste`), `lu` last web address, `hkey` Claude API key, `hgen` settings of the new-text form, `hgt` titles of the last 20 generated texts. IndexedDB database `hr`, store `k`, key `book` holds the last file or pasted HTML.
+- Browser storage keys: `hv` vocabulary, `ht` theme, `hrec` recent list with reading positions, `hfs` text size, `hrate` speech speed, `hori` screen direction (`auto` / `portrait` / `landscape`). IndexedDB database `hr`, store `k`, key `r:<id>` holds the content of each recent item. The old keys `lk`, `lu`, `hp` and `book` are only read once, to move them into the list.
+- Vocabulary entry in `hv`: `id, word, k, tr, added, archived`, plus optional trainer fields `s` (progress: `st` 0 learning / 1 review, `p` step, `d` due in ms, `i` interval in days, `e` ease, `n` answers, `l` lapses, `x` days after relearning), `ctx` (sentence), `src` (document name), `note`. Export and import carry them. Trainer options are in `hto`, answers per day in `hts` (neither is in the export).
 - Palette: `--bg #e4e3dd`, `--paper #fcfcfa`, `--ink #191b1c`, `--mut #666c70`, `--acc #0e5c53`, `--line #d2d1ca`, `--hl #f6dd93`; dark mode `--bg #121517`, `--paper #1b1f21`, `--ink #e7e8e4`, `--acc #5bc9b6`.
 - Hebrew word matching: `/[\u05D0-\u05EA\u0591-\u05BD\u05BF\u05C1\u05C2\u05C7\u05F3\u05F4]+/g`; vowel marks stripped with `/[\u0591-\u05C7]/g` for the vocabulary key.
 - `#tail` spacer: its height is set so the last section can be scrolled to the top; without it, jumping to the last chapter of a short document fails.
