@@ -51,6 +51,14 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - Search box, sort (newest / oldest / random with Shuffle), archive and restore, delete with confirmation, export and import JSON, archived count, speech-speed slider.
 - Words in the vocabulary get a dotted underline in the text; archived ones do not.
 
+**Vocabulary trainer** (25 Dec 2026; opened with Train in the toolbar, in the vocabulary panel or on the start screen, or key `t`)
+- Spaced repetition (SM-2 style: Again / Hard / Good / Easy, next interval shown on each button), daily limit of new words, daily goal, day streak, undo.
+- Exercises: flashcards, multiple choice, listening, typing with an on-screen Hebrew keyboard, handwriting with a pen (self-graded, optional tracing), fill the gap in the saved sentence, matching pairs, and a smart mix that chooses by strength.
+- Words due come first; when nothing is due, extra practice leaves the review dates alone. Matching pairs never changes them.
+- Word groups: all, last 7 days, difficult, or by source document. Add words as a list, 200 starter words in 10 topics (ticked by the user, never added by themselves), edit a word, note, sentence, statistics, options.
+- Learned = next review at least 21 days away. By default the user is then asked whether to archive the word.
+- Tested in headless Chromium only. Not tested: a real pen and real speech.
+
 **Testing done** (headless Chromium, with the CDN libraries served locally because the sandbox blocks CDNs): EPUB with chapters, PDF with pages, hover translation, right-click add, vocabulary search and badge, keyboard next, jump box, sentence selection, error card, mobile layout at 360px and 412px. No console errors.
 
 Pen, dark/light and screen direction were tested in headless Chromium with a simulated pen and a simulated orientation lock (25 Dec 2026).
@@ -77,6 +85,7 @@ Nothing is in progress. Open items, in no particular order:
 - Page fetch: `https://r.jina.ai/<url>` with header `X-Return-Format: html`, then `https://api.microlink.io/?url=<url>&meta=false&data.html.selector=html&data.html.type=html` (free, limited use). Both confirmed working from the hosted page on 25 Dec 2026. allorigins, codetabs, corsproxy.io and cors.lol were tried and do not work without a key or at all.
 - Speech: `SpeechSynthesisUtterance` with `lang = 'he-IL'`, rate from the slider (default 0.8, range 0.5–1.4). A Hebrew voice must be installed on the device.
 - Browser storage keys: `hv` vocabulary, `ht` theme, `hp` reading position, `hfs` text size, `hrate` speech speed, `hori` screen direction (`auto` / `portrait` / `landscape`), `lk` last item kind (`file` / `url` / `paste`), `lu` last web address. IndexedDB database `hr`, store `k`, key `book` holds the last file or pasted HTML.
+- Vocabulary entry in `hv`: `id, word, k, tr, added, archived`, plus optional trainer fields `s` (progress: `st` 0 learning / 1 review, `p` step, `d` due in ms, `i` interval in days, `e` ease, `n` answers, `l` lapses, `x` days after relearning), `ctx` (sentence), `src` (document name), `note`. Export and import carry them. Trainer options are in `hto`, answers per day in `hts` (neither is in the export).
 - Palette: `--bg #e4e3dd`, `--paper #fcfcfa`, `--ink #191b1c`, `--mut #666c70`, `--acc #0e5c53`, `--line #d2d1ca`, `--hl #f6dd93`; dark mode `--bg #121517`, `--paper #1b1f21`, `--ink #e7e8e4`, `--acc #5bc9b6`.
 - Hebrew word matching: `/[\u05D0-\u05EA\u0591-\u05BD\u05BF\u05C1\u05C2\u05C7\u05F3\u05F4]+/g`; vowel marks stripped with `/[\u0591-\u05C7]/g` for the vocabulary key.
 - `#tail` spacer: its height is set so the last section can be scrolled to the top; without it, jumping to the last chapter of a short document fails.
