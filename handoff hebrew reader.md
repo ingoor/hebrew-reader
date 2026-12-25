@@ -54,6 +54,7 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - Without a topic, the form of text and theme are drawn at random. The last 20 titles are sent along so that a new text differs. A random sample of non-archived vocabulary is sent (one word per 8 words of text, 5 to 40).
 - If a model's allowance is used up, or it is busy or withdrawn, the next model in `GEN_MODELS` is tried.
 - The result opens like pasted text and enters the recent list as "Written by Gemini" (name prefix `gemini-`).
+- Not in the live app yet (25 Dec 2026): on trial at https://ingoor.github.io/hebrew-reader/test.html (file `test.html` in repo hebrew-reader), code in ingoor.github.io PR 7. Remove `test.html` once the feature is live.
 - Tested only against a simulated Gemini. A real request with a real key has not been tested.
 
 **Vocabulary**
