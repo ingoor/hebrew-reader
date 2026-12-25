@@ -22,6 +22,7 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - **A pen behaves like a finger for tapping** (popup with "Add to vocabulary"), but drawing it across the text selects whole words instead of scrolling. A pen started in the page margin still scrolls. Done with touch events that take over the move, because Chrome on Android scrolls on a pen drag.
 - **Screen direction** uses the browser's orientation lock. The installed app may lock directly; a browser tab needs full screen, so the app enters it, and leaving full screen returns to Auto. If the device refuses, a message says so.
 - **Recent list (last 20)**: articles open from the saved copy, news front pages are fetched again (Ingo's choice, 25 Dec 2026). Startup opens the top item by the same rule.
+- **New texts are written by Google Gemini on its free tier** (25 Dec 2026). A paid Claude API key was built first and rejected: Ingo already pays for a Claude plan and wants no extra cost. The Gemini key is typed once per device and stays in that browser; it must never be in the code or a repository. Google may use free-tier content to improve its products.
 - **Interface was fully redesigned** in the last round, with a progress bar for loading and in-page error cards rather than only small messages.
 
 ## MY REQUIREMENTS AND PREFERENCES
@@ -47,6 +48,14 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - Hover a word (PC) for the translation; click or tap to hear it; tap on Android also opens a popup with translation and "Add to vocabulary"; right-click on PC adds it.
 - Select several words or sentences (mouse drag, or long-press and handles on Android, or drawing across the text with a pen): read aloud and translated in a popup with "Read again" and "Close". A single selected word is ignored.
 - Long speech is split into chunks so Chrome does not cut it off; long selections are translated in parts, capped at 12 parts.
+
+**New texts by Gemini** (Open menu or start screen)
+- Form: number of words (20 to 1500), difficulty (child, beginner, intermediate, advanced), use words from my vocabulary, vowel marks (on by default for child and beginner), optional topic, model, API key.
+- Without a topic, the form of text and theme are drawn at random. The last 20 titles are sent along so that a new text differs. A random sample of non-archived vocabulary is sent (one word per 8 words of text, 5 to 40).
+- If a model's allowance is used up, or it is busy or withdrawn, the next model in `GEN_MODELS` is tried.
+- The result opens like pasted text and enters the recent list as "Written by Gemini" (name prefix `gemini-`).
+- Not in the live app yet (25 Dec 2026): on trial at https://ingoor.github.io/hebrew-reader/test.html (file `test.html` in repo hebrew-reader), code in ingoor.github.io PR 7. Remove `test.html` once the feature is live.
+- Tested only against a simulated Gemini. A real request with a real key has not been tested.
 
 **Vocabulary**
 - Search box, sort (newest / oldest / random with Shuffle), archive and restore, delete with confirmation, export and import JSON, archived count, speech-speed slider.
@@ -86,6 +95,8 @@ Nothing is in progress. Open items, in no particular order:
 - Libraries loaded from CDNs at runtime: JSZip 3.10.1, pdf.js 3.11.174 (worker from the same CDN path), Tesseract.js 5.1.1 (`heb`, loaded only when a scanned page appears), Mozilla Readability 0.5.0 (loaded on first URL use), fonts Assistant and Frank Ruhl Libre from Google Fonts.
 - Translation endpoints: `https://translate.googleapis.com/translate_a/single?client=gtx&sl=iw&tl=en&dt=t&q=…` then `https://api.mymemory.translated.net/get?langpair=he|en&q=…`
 - Page fetch: `https://r.jina.ai/<url>` with header `X-Return-Format: html`, then `https://api.microlink.io/?url=<url>&meta=false&data.html.selector=html&data.html.type=html` (free, limited use). Both confirmed working from the hosted page on 25 Dec 2026. allorigins, codetabs, corsproxy.io and cors.lol were tried and do not work without a key or at all.
+- Gemini: `https://generativelanguage.googleapis.com/v1beta/models/<model>:streamGenerateContent?alt=sse`, header `x-goog-api-key`, JSON output (title, paragraphs). Models: `gemini-helium`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`. Free keys: https://aistudio.google.com/apikey
+- Browser storage of the text generator: `hgkey` Gemini API key, `hgen` form settings, `hgt` titles of the last 20 generated texts.
 - Speech: `SpeechSynthesisUtterance` with `lang = 'he-IL'`, rate from the slider (default 0.8, range 0.5–1.4). A Hebrew voice must be installed on the device.
 - Browser storage keys: `hv` vocabulary, `ht` theme, `hrec` recent list with reading positions, `hfs` text size, `hrate` speech speed, `hori` screen direction (`auto` / `portrait` / `landscape`). IndexedDB database `hr`, store `k`, key `r:<id>` holds the content of each recent item. The old keys `lk`, `lu`, `hp` and `book` are only read once, to move them into the list.
 - Vocabulary entry in `hv`: `id, word, k, tr, added, archived`, plus optional trainer fields `s` (progress: `st` 0 learning / 1 review, `p` step, `d` due in ms, `i` interval in days, `e` ease, `n` answers, `l` lapses, `x` days after relearning), `ctx` (sentence), `src` (document name), `note`. Export and import carry them. Trainer options are in `hto`, answers per day in `hts` (neither is in the export).
