@@ -79,6 +79,7 @@ Nothing is in progress. Open items, in no particular order:
 ## FILES IN THE PROJECT FOLDER
 
 - `hebrew-reader.html` — the whole app, latest version (54,867 bytes). The only source file; no build step.
+- `hebrew-reader.webmanifest` and `hebrew-reader-icons/` — make the hosted page installable as an app in Chrome. Scope is `/hebrew-reader.html` only, because other apps share the site. No service worker, so no offline use.
 - `handoff.md` — this file.
 
 Not included: a `hebrew-reader-project.zip` made earlier in the chat holds an older version of the app plus a summary, and is now out of date. Ignore it.
