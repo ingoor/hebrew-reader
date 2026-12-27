@@ -1,12 +1,14 @@
 This is a handoff from an earlier chat. Check it against the files in this folder, then confirm the next step with me before changing anything.
 
+Last updated: 27 Dec 2026. Live app: https://ingoor.github.io/hebrew-reader.html
+
 ## GOAL
 
-A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web address or pasted text, see English translations, hear words and sentences spoken in Hebrew, and build a vocabulary list for practice. One self-contained HTML file, opened in Chrome on a PC and on Android.
+A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web address or pasted text, see English translations, hear words and sentences spoken in Hebrew, build a vocabulary list, train it, and keep it in step on all devices. One self-contained HTML file, opened in Chrome on a PC and on Android. The main device is an Onyx Boox Tab X C (colour e-ink, Android) with a pen.
 
 ## DECISIONS (and why)
 
-- **One HTML file**, downloaded and opened locally — not a hosted page.
+- **One HTML file** without a build step. It was opened locally at first; since 25 Dec 2026 it is hosted on GitHub Pages and can be installed as an app.
 - **Online translation**, not an offline dictionary: best coverage. Google's free web endpoint first, MyMemory as fallback.
 - **Vocabulary in browser storage plus export/import JSON backup.** Since 27 Dec 2026 it can also be synced between devices through a Google Sheet. A private Apps Script link was chosen over Google sign-in: free, no Google Cloud setup, no repeated sign-in on the Boox. Learning progress and daily answers are shared too.
 - **Scrolling is continuous** and carries on into the next section; Previous/Next also kept.
@@ -30,6 +32,7 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - Do not make assumptions. Ask before starting if anything is unclear, and give clear choices to pick from instead of asking for typed answers.
 - Change the existing file rather than rewriting it from scratch.
 - Say plainly what was changed and what could not be tested.
+- Keep GitHub up to date after every change, with all necessary information (27 Dec 2026): app, script, README files and these notes.
 
 ## CURRENT STATUS
 
@@ -38,11 +41,11 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 **Reading**
 - Opens EPUB, PDF, a web address, or pasted text. Continuous scroll across sections; mouse wheel on PC, swipe on Android.
 - **Recent texts and files** (Open menu, or `r`): the last 20 items, newest first, each with its own reading position and a saved copy. Items can be removed. The top item reopens at startup.
-- Toolbar: one **Open** menu (file / web address / paste), document name, position chip with ‹ ›, Vocabulary button with count, a landscape/portrait button, a dark/light button, settings (☰) holding theme, screen direction, text size and speech speed. The two extra buttons are hidden below 480px; the settings remain.
+- Toolbar: one **Open** menu (recent list / file / web address / paste / write a new text), document name, position chip with ‹ ›, Vocabulary button with count, Train button with the number of due words, cloud button for sync, a landscape/portrait button, a dark/light button, settings (☰) holding theme, screen direction, text size and speech speed. Narrow screens: Train is hidden below 620px (it is also in the vocabulary panel), the landscape and dark/light buttons below 480px (they are also in the settings), the א logo below 430px.
 - Reading-progress line under the toolbar. On a phone the toolbar slides away when scrolling down and returns when scrolling up. Touch targets at least 44px.
 - **Contents panel** (opened from the position chip or `c`): chapter list from the EPUB's TOC (nav.xhtml or toc.ncx) or the PDF outline, a "go to number" box, and the current chapter highlighted.
 - Drag and drop a file anywhere on the page.
-- Keyboard: `n` next, `p` previous, `c` contents, `v` vocabulary, `s` speak again, `o` open menu, `r` recent list, `+` / `−` text size, `Esc` close.
+- Keyboard: `n` next, `p` previous, `c` contents, `v` vocabulary, `t` trainer, `s` speak again, `o` open menu, `r` recent list, `+` / `−` text size, `Esc` close.
 
 **Words and sentences**
 - Hover a word (PC) for the translation; click or tap to hear it; tap on Android also opens a popup with translation and "Add to vocabulary"; right-click on PC adds it.
@@ -57,7 +60,7 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - Tested only against a simulated Gemini. A real request with a real key has not been tested.
 
 **Vocabulary**
-- Search box, sort (newest / oldest / random with Shuffle), archive and restore, delete with confirmation, export and import JSON, archived count, speech-speed slider.
+- Search box, sort (newest / oldest / random with Shuffle), archive and restore, delete with confirmation, export and import JSON, archived count.
 - Words in the vocabulary get a dotted underline in the text; archived ones do not.
 
 **Vocabulary trainer** (25 Dec 2026; opened with Train in the toolbar, in the vocabulary panel or on the start screen, or key `t`)
@@ -75,7 +78,7 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - First connection: lists are merged by the word without vowel marks. Missing translations, notes and sentences are filled in, and the progress with more answers wins. Later: the later change wins, separately for the word and its progress. Deletions are kept in the sheet as status `deleted`.
 - Syncs at startup, 15 seconds after a change, when the app goes to the background or returns, and when the connection is back. Everything keeps working offline. During a training round it only sends.
 - Trainer options, recent texts and settings are not synced.
-- Tested with simulated devices and a simulated Google Sheet running the real script, 32 checks, and with the real sheet from a computer browser.
+- Tested with simulated devices and a simulated Google Sheet running the real script, 32 checks (`google-sheet/test/`), and with the real sheet from a computer browser. An Android device of Ingo's has connected to the real sheet; a second device is not confirmed yet.
 
 **Testing done** (headless Chromium, with the CDN libraries served locally because the sandbox blocks CDNs): EPUB with chapters, PDF with pages, hover translation, right-click add, vocabulary search and badge, keyboard next, jump box, sentence selection, error card, mobile layout at 360px and 412px. No console errors.
 
@@ -83,19 +86,20 @@ Pen, dark/light and screen direction were tested in headless Chromium with a sim
 
 The recent list was tested in headless Chromium, including the upgrade from the version before it (25 Dec 2026).
 
-**Never tested**: a real pen and real screen rotation on the Boox, real speech synthesis, the live Google/MyMemory translation endpoints, the live Jina Reader request, OCR, and the app on a real Android device.
+**Confirmed by Ingo on 25 Dec 2026**: the update with pen, landscape and dark/light works fine.
+
+**Not confirmed on a real device**: speech, installing the app on the Boox, OCR, pen handwriting in the trainer, a text by Gemini with a real key, and the sync between two real devices.
 
 ## NEXT STEPS
 
 Nothing is in progress. Open items, in no particular order:
 
-1. Confirm on a real Android phone that tap-to-speak, the popup, long-press selection and the split screen behave.
-2. Confirm the Jina Reader HTML request works from a local `file://` page — the `X-Return-Format: html` header may be blocked. Fallback plan if it fails: public CORS proxies tried one after another.
+1. Confirm that a second device shows the synced words.
+2. Confirm the points listed above as not confirmed on a real device.
 3. Possible features discussed but not built: add a selected sentence to the vocabulary, a switch to flip reversed Hebrew in PDFs, an offline dictionary, un-archive from the text itself.
 
 ## OPEN QUESTIONS
 
-- Does the Jina Reader HTML mode actually work from a local file in Chrome? (unconfirmed)
 - Do real Hebrew PDFs come out in the right order? Some PDFs store Hebrew reversed, and two-column layouts may read out of order. (unconfirmed)
 
 ## KEY FACTS (exact names, numbers, links, code)
@@ -113,11 +117,17 @@ Nothing is in progress. Open items, in no particular order:
 - Hebrew word matching: `/[\u05D0-\u05EA\u0591-\u05BD\u05BF\u05C1\u05C2\u05C7\u05F3\u05F4]+/g`; vowel marks stripped with `/[\u0591-\u05C7]/g` for the vocabulary key.
 - `#tail` spacer: its height is set so the last section can be scrolled to the top; without it, jumping to the last chapter of a short document fails.
 
-## FILES IN THE PROJECT FOLDER
+## FILES
 
+The project folder and GitHub hold the same files.
+
+Repo `ingoor/ingoor.github.io` (GitHub Pages, branch `main`; also hosts other apps, leave their files alone):
 - `hebrew-reader.html` — the whole app, latest version. The only source file; no build step.
 - `hebrew-reader.webmanifest` and `hebrew-reader-icons/` — make the hosted page installable as an app in Chrome. Scope is `/hebrew-reader.html` only, because other apps share the site. No service worker, so no offline use.
-- `google-sheet/` — the script for the vocabulary sheet and how to set it up (in the repo hebrew-reader).
-- `handoff.md` — this file.
 
-Not included: a `hebrew-reader-project.zip` made earlier in the chat holds an older version of the app plus a summary, and is now out of date. Ignore it.
+Repo `ingoor/hebrew-reader`:
+- `README.md` — overview. `handoff hebrew reader.md` — this file. `images/` — pictures for the README.
+- `google-sheet/` — the script for the vocabulary sheet, how to set it up, and in `test/` the checks of the sync.
+- `index.html` and `hebrew-reader.html` — only redirect to the live app.
+
+To publish: merge into `main`; the page is live after about a minute. A change to `google-sheet/Code.gs` also has to be pasted into the script of the sheet and deployed as a new version.
