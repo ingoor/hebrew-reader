@@ -8,7 +8,7 @@ It works in Chrome on a computer and on Android, including e-ink tablets with a 
 
 - **Read** EPUB and PDF files, web pages, news headlines and pasted text. The last 20 texts and files are kept with their reading position.
 - **Understand**: translation and Hebrew speech for single words and for selected sentences.
-- **Copy** selected text without hearing or translating it.
+- **Copy**: with the copy mode button on, selected text is copied without hearing or translating it.
 - **Write a new text**: Google Gemini writes a Hebrew text for your level, on request with words from your vocabulary. It needs a free key of your own.
 - **Vocabulary**: save words while reading, search, archive, export and import.
 - **Train**: spaced repetition with flashcards, multiple choice, listening, typing, handwriting, fill the gap and matching pairs.
