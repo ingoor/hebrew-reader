@@ -8,7 +8,7 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 
 - **One HTML file**, downloaded and opened locally — not a hosted page.
 - **Online translation**, not an offline dictionary: best coverage. Google's free web endpoint first, MyMemory as fallback.
-- **Vocabulary in browser storage plus export/import JSON backup.**
+- **Vocabulary in browser storage plus export/import JSON backup.** Since 27 Dec 2026 it can also be synced between devices through a Google Sheet. A private Apps Script link was chosen over Google sign-in: free, no Google Cloud setup, no repeated sign-in on the Boox. Learning progress and daily answers are shared too.
 - **Scrolling is continuous** and carries on into the next section; Previous/Next also kept.
 - **Vocabulary panel**: side panel on PC, split screen on Android (reader above, vocabulary below).
 - **Archived words** are shown dimmed with a Restore button; hidden by default.
@@ -68,6 +68,14 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - Learned = next review at least 21 days away. By default the user is then asked whether to archive the word.
 - Tested in headless Chromium only. Not tested: a real pen and real speech.
 
+**Sync between devices** (27 Dec 2026; Vocabulary panel > Sync)
+- The script in `google-sheet/Code.gs` runs inside the sheet as a web app and merges the changes. Setup: `google-sheet/README.md`.
+- A device is connected with a link `hebrew-reader.html#sync=<script id>.<secret key>`. **The link is secret and must never be in GitHub**, because both repos are public. It removes itself from the address bar, and nothing is sent before Connect is pressed.
+- First connection: lists are merged by the word without vowel marks. Missing translations, notes and sentences are filled in, and the progress with more answers wins. Later: the later change wins, separately for the word and its progress. Deletions are kept in the sheet as status `deleted`.
+- Syncs at startup, 15 seconds after a change, when the app goes to the background or returns, and when the connection is back. Everything keeps working offline. During a training round it only sends.
+- Trainer options, recent texts and settings are not synced.
+- Tested with simulated devices and a simulated Google Sheet running the real script, 32 checks.
+
 **Testing done** (headless Chromium, with the CDN libraries served locally because the sandbox blocks CDNs): EPUB with chapters, PDF with pages, hover translation, right-click add, vocabulary search and badge, keyboard next, jump box, sentence selection, error card, mobile layout at 360px and 412px. No console errors.
 
 Pen, dark/light and screen direction were tested in headless Chromium with a simulated pen and a simulated orientation lock (25 Dec 2026).
@@ -99,6 +107,7 @@ Nothing is in progress. Open items, in no particular order:
 - Speech: `SpeechSynthesisUtterance` with `lang = 'he-IL'`, rate from the slider (default 0.8, range 0.5–1.4). A Hebrew voice must be installed on the device.
 - Browser storage keys: `hv` vocabulary, `ht` theme, `hrec` recent list with reading positions, `hfs` text size, `hrate` speech speed, `hori` screen direction (`auto` / `portrait` / `landscape`). IndexedDB database `hr`, store `k`, key `r:<id>` holds the content of each recent item. The old keys `lk`, `lu`, `hp` and `book` are only read once, to move them into the list.
 - Vocabulary entry in `hv`: `id, word, k, tr, added, archived`, plus optional trainer fields `s` (progress: `st` 0 learning / 1 review, `p` step, `d` due in ms, `i` interval in days, `e` ease, `n` answers, `l` lapses, `x` days after relearning), `ctx` (sentence), `src` (document name), `note`. Export and import carry them. Trainer options are in `hto`, answers per day in `hts` (neither is in the export).
+- Sync storage: `hsy` connection and changes waiting to be sent, `hdev` name of the device. Removing `hsy` disconnects the device.
 - Palette: `--bg #e4e3dd`, `--paper #fcfcfa`, `--ink #191b1c`, `--mut #666c70`, `--acc #0e5c53`, `--line #d2d1ca`, `--hl #f6dd93`; dark mode `--bg #121517`, `--paper #1b1f21`, `--ink #e7e8e4`, `--acc #5bc9b6`.
 - Hebrew word matching: `/[\u05D0-\u05EA\u0591-\u05BD\u05BF\u05C1\u05C2\u05C7\u05F3\u05F4]+/g`; vowel marks stripped with `/[\u0591-\u05C7]/g` for the vocabulary key.
 - `#tail` spacer: its height is set so the last section can be scrolled to the top; without it, jumping to the last chapter of a short document fails.
@@ -107,6 +116,7 @@ Nothing is in progress. Open items, in no particular order:
 
 - `hebrew-reader.html` — the whole app, latest version. The only source file; no build step.
 - `hebrew-reader.webmanifest` and `hebrew-reader-icons/` — make the hosted page installable as an app in Chrome. Scope is `/hebrew-reader.html` only, because other apps share the site. No service worker, so no offline use.
+- `google-sheet/` — the script for the vocabulary sheet and how to set it up (in the repo hebrew-reader).
 - `handoff.md` — this file.
 
 Not included: a `hebrew-reader-project.zip` made earlier in the chat holds an older version of the app plus a summary, and is now out of date. Ignore it.
