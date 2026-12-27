@@ -20,6 +20,7 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - **Front pages are shown as headlines**, each with an "Open article" button; the article then has "Back to headlines". Readability alone dropped nearly all headlines on ynet's front page.
 - **Pasted text keeps its formatting** (headings, lists, tables).
 - **Selecting sentences** uses the phone's own long-press selection on Android (not a custom sentence mode).
+- **Selecting text first opens a small menu** (27 Dec 2026): "Copy text" or "Read and translate". Before, reading aloud and translation started by themselves, so text could not be copied in silence. The cost is one extra tap for a translation.
 - **Tapping a word on Android** reads it aloud and opens a popup with the translation and an "Add to vocabulary" button, because hover and right-click do not exist there.
 - **A pen behaves like a finger for tapping** (popup with "Add to vocabulary"), but drawing it across the text selects whole words instead of scrolling. A pen started in the page margin still scrolls. Done with touch events that take over the move, because Chrome on Android scrolls on a pen drag.
 - **Screen direction** uses the browser's orientation lock. The installed app may lock directly; a browser tab needs full screen, so the app enters it, and leaving full screen returns to Auto. If the device refuses, a message says so.
@@ -49,7 +50,10 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 
 **Words and sentences**
 - Hover a word (PC) for the translation; click or tap to hear it; tap on Android also opens a popup with translation and "Add to vocabulary"; right-click on PC adds it.
-- Select several words or sentences (mouse drag, or long-press and handles on Android, or drawing across the text with a pen): read aloud and translated in a popup with "Read again" and "Close". A single selected word is ignored.
+- Select a word, several words or sentences (mouse drag, or long-press and handles on Android, or drawing across the text with a pen): a small menu opens. Nothing is read aloud or translated until a button is chosen.
+  - "Copy text" copies the selection with its vowel marks and paragraph breaks, and closes the menu in silence.
+  - "Read and translate" reads it aloud and shows the translation, with "Read again" and "Close". It is only offered when the selection contains Hebrew.
+  - A click or tap elsewhere closes the menu. Drawing with the pen inside one word still counts as a tap on it.
 - Long speech is split into chunks so Chrome does not cut it off; long selections are translated in parts, capped at 12 parts.
 
 **New texts by Gemini** (Open menu or start screen)
@@ -84,11 +88,13 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 
 Pen, dark/light and screen direction were tested in headless Chromium with a simulated pen and a simulated orientation lock (25 Dec 2026).
 
+The menu for selected text was tested in headless Chromium with a mouse, and with simulated touch and pen (27 Dec 2026).
+
 The recent list was tested in headless Chromium, including the upgrade from the version before it (25 Dec 2026).
 
 **Confirmed by Ingo on 25 Dec 2026**: the update with pen, landscape and dark/light works fine.
 
-**Not confirmed on a real device**: speech, installing the app on the Boox, OCR, pen handwriting in the trainer, a text by Gemini with a real key, and the sync between two real devices.
+**Not confirmed on a real device**: the menu for selected text, speech, installing the app on the Boox, OCR, pen handwriting in the trainer, a text by Gemini with a real key, and the sync between two real devices.
 
 ## NEXT STEPS
 
