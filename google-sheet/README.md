@@ -16,7 +16,9 @@ Google account.
 ## Connect a device
 
 Open the sheet on the device, go to the tab **Connect** and tap the link in cell B4. The app opens and asks before it
-connects. You can also use **Vocabulary > Sync > Copy link for another device** in the app.
+connects. You can also use the cloud button at the top of the app, then **Copy link for another device**.
+
+The cloud button shows the state: green dot = everything is synced, green ring = changes are being sent, red `!` = the last sync failed.
 
 **Keep the link private.** Whoever has it can read and change the vocabulary. Never put it in this repo. If it got into
 the wrong hands, run the function `newKey` in the script and connect your devices again.

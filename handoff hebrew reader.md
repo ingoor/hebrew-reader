@@ -68,13 +68,14 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - Learned = next review at least 21 days away. By default the user is then asked whether to archive the word.
 - Tested in headless Chromium only. Not tested: a real pen and real speech.
 
-**Sync between devices** (27 Dec 2026; Vocabulary panel > Sync)
+**Sync between devices** (27 Dec 2026; cloud button in the toolbar, as in the typing trainer)
+- Cloud button: green dot = everything is synced, green ring = changes are on their way, red `!` = the last sync failed, no mark = not connected. The shapes differ because small colours are hard to tell apart on e-ink.
 - The script in `google-sheet/Code.gs` runs inside the sheet as a web app and merges the changes. Setup: `google-sheet/README.md`.
 - A device is connected with a link `hebrew-reader.html#sync=<script id>.<secret key>`. **The link is secret and must never be in GitHub**, because both repos are public. It removes itself from the address bar, and nothing is sent before Connect is pressed.
 - First connection: lists are merged by the word without vowel marks. Missing translations, notes and sentences are filled in, and the progress with more answers wins. Later: the later change wins, separately for the word and its progress. Deletions are kept in the sheet as status `deleted`.
 - Syncs at startup, 15 seconds after a change, when the app goes to the background or returns, and when the connection is back. Everything keeps working offline. During a training round it only sends.
 - Trainer options, recent texts and settings are not synced.
-- Tested with simulated devices and a simulated Google Sheet running the real script, 32 checks.
+- Tested with simulated devices and a simulated Google Sheet running the real script, 32 checks, and with the real sheet from a computer browser.
 
 **Testing done** (headless Chromium, with the CDN libraries served locally because the sandbox blocks CDNs): EPUB with chapters, PDF with pages, hover translation, right-click add, vocabulary search and badge, keyboard next, jump box, sentence selection, error card, mobile layout at 360px and 412px. No console errors.
 
