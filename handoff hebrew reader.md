@@ -1,6 +1,6 @@
 This is a handoff from an earlier chat. Check it against the files in this folder, then confirm the next step with me before changing anything.
 
-Last updated: 27 Dec 2026. Live app: https://ingoor.github.io/hebrew-reader.html
+Last updated: 28 Dec 2026. Live app: https://ingoor.github.io/hebrew-reader.html
 
 ## GOAL
 
@@ -11,6 +11,8 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - **One HTML file** without a build step. It was opened locally at first; since 25 Dec 2026 it is hosted on GitHub Pages and can be installed as an app.
 - **Online translation**, not an offline dictionary: best coverage. Google's free web endpoint first, MyMemory as fallback.
 - **Vocabulary in browser storage plus export/import JSON backup.** Since 27 Dec 2026 it can also be synced between devices through a Google Sheet. A private Apps Script link was chosen over Google sign-in: free, no Google Cloud setup, no repeated sign-in on the Boox. Learning progress and daily answers are shared too.
+- **Recent texts and files are synced too** (28 Dec 2026). Ingo chose a private folder in Google Drive for the texts and books, over cells in the sheet or syncing only the list; and that removing an item removes it on all devices. The script asks Google only for files it made itself (`drive.file`), not for the whole Drive. That is why it calls Drive by its web address instead of `DriveApp`, which always asks for everything.
+- **The most recent reading position counts.** A text that is open and untouched moves there by itself; while somebody is reading, the other place is offered with a button. A newer text from another device is offered, never opened by itself.
 - **Scrolling is continuous** and carries on into the next section; Previous/Next also kept.
 - **Vocabulary panel**: side panel on PC, split screen on Android (reader above, vocabulary below).
 - **Archived words** are shown dimmed with a Restore button; hidden by default.
@@ -80,7 +82,13 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
 - A device is connected with a link `hebrew-reader.html#sync=<script id>.<secret key>`. **The link is secret and must never be in GitHub**, because both repos are public. It removes itself from the address bar, and nothing is sent before Connect is pressed.
 - First connection: lists are merged by the word without vowel marks. Missing translations, notes and sentences are filled in, and the progress with more answers wins. Later: the later change wins, separately for the word and its progress. Deletions are kept in the sheet as status `deleted`.
 - Syncs at startup, 15 seconds after a change, when the app goes to the background or returns, and when the connection is back. Everything keeps working offline. During a training round it only sends.
-- Trainer options, recent texts and settings are not synced.
+- **Recent texts and files** (28 Dec 2026): the list with positions is in the sheet (tab Texts), the contents in the Drive folder "Hebrew Reader texts". Contents are sent and loaded in parts of 4 MB, after the list. Pasted and Gemini texts and articles become HTML files, books stay as they are.
+  - A new position alone is sent after 2 minutes, and when the app is left. Everything else after 15 seconds.
+  - Only a scroll after a touch, wheel, pen or key counts as reading. Starting the app does not make its text the newest.
+  - Front pages are not stored. Books wait for Wi-Fi on mobile data, unless opened. Limit 100 MB per file.
+  - With the older script in the sheet the vocabulary keeps syncing, and the sync window says that the script needs an update.
+- Trainer options and settings are not synced.
+- Tested with simulated devices, sheet and Drive running the real script, 43 checks (`google-sheet/test/texts.test.js`). Not tested yet: the real Google Drive and real devices.
 - Tested with simulated devices and a simulated Google Sheet running the real script, 32 checks (`google-sheet/test/`), and with the real sheet from a computer browser. An Android device of Ingo's has connected to the real sheet; a second device is not confirmed yet.
 
 **Testing done** (headless Chromium, with the CDN libraries served locally because the sandbox blocks CDNs): EPUB with chapters, PDF with pages, hover translation, right-click add, vocabulary search and badge, keyboard next, jump box, sentence selection, error card, mobile layout at 360px and 412px. No console errors.
@@ -97,9 +105,7 @@ The recent list was tested in headless Chromium, including the upgrade from the 
 
 ## NEXT STEPS
 
-Nothing is in progress. Open items, in no particular order:
-
-1. Confirm that a second device shows the synced words.
+1. Update the script in the real sheet (`google-sheet/README.md`, "Update from a version that only synced the vocabulary"), then confirm on two devices that recent texts and words arrive.
 2. Confirm the points listed above as not confirmed on a real device.
 3. Possible features discussed but not built: add a selected sentence to the vocabulary, a switch to flip reversed Hebrew in PDFs, an offline dictionary, un-archive from the text itself.
 
@@ -115,7 +121,7 @@ Nothing is in progress. Open items, in no particular order:
 - Gemini: `https://generativelanguage.googleapis.com/v1beta/models/<model>:streamGenerateContent?alt=sse`, header `x-goog-api-key`, JSON output (title, paragraphs). Models: `gemini-helium`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`. Free keys: https://aistudio.google.com/apikey
 - Browser storage of the text generator: `hgkey` Gemini API key, `hgen` form settings, `hgt` titles of the last 20 generated texts.
 - Speech: `SpeechSynthesisUtterance` with `lang = 'he-IL'`, rate from the slider (default 0.8, range 0.5–1.4). A Hebrew voice must be installed on the device.
-- Browser storage keys: `hv` vocabulary, `ht` theme, `hrec` recent list with reading positions, `hfs` text size, `hrate` speech speed, `hori` screen direction (`auto` / `portrait` / `landscape`). IndexedDB database `hr`, store `k`, key `r:<id>` holds the content of each recent item. The old keys `lk`, `lu`, `hp` and `book` are only read once, to move them into the list.
+- Browser storage keys: `hv` vocabulary, `ht` theme, `hrec` recent list with reading positions (fields are explained in the code above `RECENT_MAX`), `hfs` text size, `hrate` speech speed, `hori` screen direction (`auto` / `portrait` / `landscape`). IndexedDB database `hr`, store `k`, key `r:<id>` holds the content of each recent item. The old keys `lk`, `lu`, `hp` and `book` are only read once, to move them into the list.
 - Vocabulary entry in `hv`: `id, word, k, tr, added, archived`, plus optional trainer fields `s` (progress: `st` 0 learning / 1 review, `p` step, `d` due in ms, `i` interval in days, `e` ease, `n` answers, `l` lapses, `x` days after relearning), `ctx` (sentence), `src` (document name), `note`. Export and import carry them. Trainer options are in `hto`, answers per day in `hts` (neither is in the export).
 - Sync storage: `hsy` connection and changes waiting to be sent, `hdev` name of the device. Removing `hsy` disconnects the device.
 - Palette: `--bg #e4e3dd`, `--paper #fcfcfa`, `--ink #191b1c`, `--mut #666c70`, `--acc #0e5c53`, `--line #d2d1ca`, `--hl #f6dd93`; dark mode `--bg #121517`, `--paper #1b1f21`, `--ink #e7e8e4`, `--acc #5bc9b6`.
@@ -132,7 +138,7 @@ Repo `ingoor/ingoor.github.io` (GitHub Pages, branch `main`; also hosts other ap
 
 Repo `ingoor/hebrew-reader`:
 - `README.md` — overview. `handoff hebrew reader.md` — this file. `images/` — pictures for the README.
-- `google-sheet/` — the script for the vocabulary sheet, how to set it up, and in `test/` the checks of the sync.
+- `google-sheet/` — the script for the sync and its permissions (`appsscript.json`), how to set it up, and in `test/` the checks of the sync.
 - `index.html` and `hebrew-reader.html` — only redirect to the live app.
 
-To publish: merge into `main`; the page is live after about a minute. A change to `google-sheet/Code.gs` also has to be pasted into the script of the sheet and deployed as a new version.
+To publish: merge into `main`; the page is live after about a minute. A change to `google-sheet/Code.gs` or `appsscript.json` also has to be pasted into the script of the sheet and deployed as a new version.
