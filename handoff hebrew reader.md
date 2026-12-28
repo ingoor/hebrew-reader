@@ -88,7 +88,7 @@ A standalone web app for learning to read Hebrew: open a Hebrew EPUB, PDF, web a
   - Front pages are not stored. Books wait for Wi-Fi on mobile data, unless opened. Limit 100 MB per file.
   - With the older script in the sheet the vocabulary keeps syncing, and the sync window says that the script needs an update.
 - Trainer options and settings are not synced.
-- Tested with simulated devices, sheet and Drive running the real script, 43 checks (`google-sheet/test/texts.test.js`). Not tested yet: the real Google Drive and real devices.
+- Tested with simulated devices, sheet and Drive running the real script, 43 checks (`google-sheet/test/texts.test.js`). Also tested with the real sheet and Google Drive from a computer browser (28 Dec 2026): a 5 MB book sent and loaded back unchanged, position, removal. The test data was removed. Not confirmed yet: two real devices.
 - Tested with simulated devices and a simulated Google Sheet running the real script, 32 checks (`google-sheet/test/`), and with the real sheet from a computer browser. An Android device of Ingo's has connected to the real sheet; a second device is not confirmed yet.
 
 **Testing done** (headless Chromium, with the CDN libraries served locally because the sandbox blocks CDNs): EPUB with chapters, PDF with pages, hover translation, right-click add, vocabulary search and badge, keyboard next, jump box, sentence selection, error card, mobile layout at 360px and 412px. No console errors.
@@ -105,7 +105,7 @@ The recent list was tested in headless Chromium, including the upgrade from the 
 
 ## NEXT STEPS
 
-1. Update the script in the real sheet (`google-sheet/README.md`, "Update from a version that only synced the vocabulary"), then confirm on two devices that recent texts and words arrive.
+1. Press **Sync now** once on each device, then confirm on two devices that recent texts and words arrive. (The script in the real sheet was updated on 28 Dec 2026, version 2.)
 2. Confirm the points listed above as not confirmed on a real device.
 3. Possible features discussed but not built: add a selected sentence to the vocabulary, a switch to flip reversed Hebrew in PDFs, an offline dictionary, un-archive from the text itself.
 
