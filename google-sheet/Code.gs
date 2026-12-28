@@ -1,6 +1,8 @@
 /**
- * Hebrew Reader: keeps the vocabulary of all devices in this Google Sheet.
+ * Hebrew Reader: keeps the vocabulary and the list of recent texts of all devices in this Google Sheet,
+ * and the texts and books themselves in a folder in Google Drive.
  * The app sends its changes to doPost and gets back what changed elsewhere.
+ * The permissions are listed in appsscript.json. For Drive it is only "files made by this script".
  * How to set it up: see README.md in this folder. Run setup() once, then deploy as a web app.
  *
  * @OnlyCurrentDoc
@@ -12,6 +14,10 @@ const HEAD = ['Word', 'Translation', 'Note', 'Status', 'Sentence', 'Source', 'Ad
   'Key', 'Progress', 'Changed', 'Progress changed', 'Revision', 'Check'];
 const SHOWN = 10;
 const DAY_HEAD = ['Date', 'Device', 'Answers', 'Correct', 'New words', 'Revision'];
+/* One row for each recent text. The hidden column Data holds everything the script needs, the others are for reading. */
+const TEXTS = 'Texts', FOLDER = 'Hebrew Reader texts', TEXT_MAX = 20, REMOVED_MAX = 200, PART = 4 * 1024 * 1024;
+const TEXT_HEAD = ['Title', 'Kind', 'Source', 'Position', 'Last read', 'Device', 'File', 'Status', 'ID', 'Data'];
+const KINDS = { epub: 'EPUB', pdf: 'PDF', url: 'Web page', paste: 'Text' };
 const PROGRESS = ['st', 'p', 'd', 'i', 'e', 'n', 'l', 'x'];
 
 /* ── Requests from the app ── */
@@ -24,16 +30,20 @@ function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents), props = PropertiesService.getScriptProperties(), key = props.getProperty('KEY');
     if (!key || q.key !== key) answer = { error: 'key' };
-    else {
-      const lock = LockService.getScriptLock();
-      if (!lock.tryLock(25000)) answer = { error: 'busy' };
-      else try { answer = sync(q, props, Date.now()); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
-    }
+    else if (q.op === 'put') answer = putFile(q, props);
+    else if (q.op === 'get') answer = getFile(q, props);
+    else answer = locked(() => sync(q, props, Date.now()));
   } catch (err) {
     console.error(err && err.stack || err);
     answer = { error: 'script', message: String(err && err.message || err) };
   }
   return ContentService.createTextOutput(JSON.stringify(answer)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function locked(work) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return { error: 'busy' };
+  try { const answer = work(); SpreadsheetApp.flush(); return answer; } finally { lock.releaseLock(); }
 }
 
 function sync(q, props, now) {
@@ -66,8 +76,12 @@ function sync(q, props, now) {
   const top = changed ? rev : old, uid = props.getProperty('UID');
   /* A device that knows another sheet, or a later state than this one, gets everything */
   const since = q.uid === uid && num(q.since) <= top ? num(q.since) : 0;
+  /* A problem with the texts must not stop the vocabulary */
+  let texts;
+  if (q.texts) try { texts = syncTexts(book, q.texts, device, !since, props, now); }
+  catch (err) { console.error(err && err.stack || err); texts = { error: String(err && err.message || err) }; }
   return {
-    ok: true, now, uid, rev: top, full: since === 0, url: book.getUrl(),
+    texts, ok: true, now, uid, rev: top, full: since === 0, url: book.getUrl(),
     items: [...table.byKey.values()].filter(r => r.rev > since || sent.has(r.k)).map(toApp),
     days: log.rows.filter(r => r.dev !== device && r.rev > since).map(r => [r.day, r.dev, ...r.n])
   };
@@ -203,6 +217,168 @@ function write(sheet, out, width) {
   sheet.getRange(from, 1, add.length, width).setValues(add.map(r => r.cells));
 }
 
+/* ── Recent texts and files ──
+   A row: kind, name, title, n (number of sections), at (opened), i and f (section and place in it), pu (when read there),
+   dev and pdev (devices of at and pu), front (page of headlines, has no file), file and fc (Drive file and its version), del (removed at). */
+function syncTexts(book, t, device, all, props, now) {
+  const sheet = textTab(book), table = readTexts(sheet), limit = now + 6e4, other = {}, trash = [], sent = Array.isArray(t.items) ? t.items : [];
+  let rows = table.rows, hit = false;
+  const at = new Map(rows.map(r => [r.id, r]));
+  for (const id in t.del || {}) {
+    const r = at.get(id), u = Math.min(num(t.del[id]), limit);
+    if (!r || r.del || u <= lastRead(r)) continue;
+    if (r.file) trash.push(r.file);
+    r.del = u; r.file = ''; r.fc = 0; hit = true;
+  }
+  for (const it of sent) {
+    if (!it || typeof it.id !== 'string' || !it.id || it.id.length > 3000 || !Object.keys(KINDS).includes(it.kind)) continue;
+    const n = { id: it.id, kind: it.kind, name: clip(it.name, 3000), title: clip(it.title, 300), n: num(it.n), at: Math.min(num(it.at), limit),
+      i: num(it.i), f: num(it.f), pu: Math.min(num(it.pu), limit), dev: device, pdev: device, front: !!it.front, file: '', fc: 0, del: 0 };
+    let r = at.get(n.id);
+    if (r && r.del) { if (lastRead(n) <= r.del) continue; Object.assign(r, n); hit = true; continue; }
+    if (!r) { rows.push(n); at.set(n.id, n); hit = true; continue; }
+    if (n.at > r.at) { for (const f of ['title', 'n', 'at', 'dev', 'front']) r[f] = n[f]; hit = true; }
+    if (n.pu > r.pu) {
+      /* This device did not know yet that the text was read elsewhere: tell it where */
+      if (r.pu > num(it.bp) && r.pdev !== device && (r.i !== n.i || Math.abs(r.f - n.f) > .002)) other[r.id] = { i: r.i, f: r.f };
+      for (const f of ['i', 'f', 'pu', 'pdev']) r[f] = n[f]; hit = true;
+    }
+  }
+  const live = rows.filter(r => !r.del).sort((a, b) => lastRead(b) - lastRead(a));
+  for (const r of live.splice(TEXT_MAX)) { if (r.file) trash.push(r.file); hit = true; }
+  const gone = rows.filter(r => r.del).sort((a, b) => b.del - a.del).slice(0, REMOVED_MAX);
+  let rev = num(props.getProperty('TREV'));
+  if (hit) { writeTexts(sheet, [...live, ...gone], table.count); props.setProperty('TREV', String(++rev)); }
+  trash.forEach(trashFile);
+  const had = props.getProperty('FOLDER');
+  return { rev, other, folder: had ? 'https://drive.google.com/drive/folders/' + had : '',
+    items: all || hit || sent.length || num(t.rev) !== rev ? live.map(({ file, del, ...r }) => r) : null,
+    del: Object.fromEntries(gone.map(r => [r.id, r.del])) };
+}
+function lastRead(r) { return Math.max(r.at, r.pu); }
+
+function readTexts(sheet) {
+  const count = Math.max(0, sheet.getLastRow() - 1), rows = [], ids = new Set();
+  if (count) for (const c of sheet.getRange(2, 1, count, TEXT_HEAD.length).getValues()) {
+    const r = json(c[9]); if (!r || !r.id || ids.has(r.id)) continue;
+    ids.add(r.id); rows.push(r);
+  }
+  return { rows, count };
+}
+function writeTexts(sheet, rows, before) {
+  const out = rows.map(r => [lit(r.title || r.name), KINDS[r.kind], lit(r.name), r.n > 1 ? lit((r.i + 1) + ' of ' + r.n) : '', new Date(lastRead(r)),
+    lit(r.pu > r.at ? r.pdev : r.dev), r.file ? 'https://drive.google.com/file/d/' + r.file + '/view' : '', r.del ? 'removed' : 'active', lit(r.id), lit(JSON.stringify(r))]);
+  while (out.length < before) out.push(TEXT_HEAD.map(() => ''));
+  if (!out.length) return;
+  const short = out.length + 1 - sheet.getMaxRows();
+  if (short > 0) sheet.insertRowsAfter(sheet.getMaxRows(), short + 200);
+  sheet.getRange(2, 1, out.length, TEXT_HEAD.length).setValues(out);
+}
+function textTab(book) {
+  const had = book.getSheetByName(TEXTS); if (had) return had;
+  const s = book.insertSheet(TEXTS, 1), n = s.getMaxRows() - 1;
+  s.getRange(1, 1, 1, TEXT_HEAD.length).setValues([TEXT_HEAD]).setFontWeight('bold');
+  s.setFrozenRows(1);
+  for (const c of [1, 2, 3, 4, 6, 8, 9, 10]) s.getRange(2, c, n, 1).setNumberFormat('@');
+  s.getRange(2, 5, n, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+  [320, 90, 260, 90, 130, 130, 260, 80].forEach((w, i) => s.setColumnWidth(i + 1, w));
+  s.hideColumns(9, 2);
+  s.protect().setDescription('Filled in by the Hebrew Reader').setWarningOnly(true);
+  return s;
+}
+
+/* ── The texts themselves, in Google Drive ──
+   They travel in parts, because a request may not become too large. An upload stays open for six hours. */
+function putFile(q, props) {
+  const cache = CacheService.getScriptCache(), bytes = Utilities.base64Decode(q.data);
+  let up = q.token ? json(cache.get('up' + q.token)) : null, token = q.token;
+  if (token && !up) return { error: 'restart' };
+  if (!up) {
+    const row = locked(() => ({ row: findText(q.id) }));
+    if (row.error) return row;
+    if (!row.row) return { ok: true, unknown: 1 };
+    if (hasFile(row.row, num(q.fc))) return { ok: true, done: 1, fc: row.row.fc };
+    const size = num(q.size);
+    if (!size) throw new Error('The file is empty.');
+    const r = drive('upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'post', contentType: 'application/json',
+      headers: { 'X-Upload-Content-Type': text(q.type) || 'application/octet-stream', 'X-Upload-Content-Length': String(size) },
+      payload: JSON.stringify({ name: clip(q.name, 200) || 'Text', parents: [folder(props)] }) });
+    const h = r.getAllHeaders(), uri = h.Location || h.location;
+    if (r.getResponseCode() !== 200 || !uri) throw new Error(driveError(r));
+    up = { uri, id: q.id, fc: num(q.fc), size }; token = Utilities.getUuid();
+    cache.put('up' + token, JSON.stringify(up), 21600);
+  }
+  const from = num(q.from), r = UrlFetchApp.fetch(up.uri, { method: 'put', payload: bytes, contentType: 'application/octet-stream', followRedirects: false,
+    muteHttpExceptions: true, headers: { 'Content-Range': 'bytes ' + from + '-' + (from + bytes.length - 1) + '/' + up.size } });
+  const code = r.getResponseCode();
+  if (code === 308) return { ok: true, token };
+  if (code !== 200 && code !== 201) { cache.remove('up' + token); throw new Error(driveError(r)); }
+  cache.remove('up' + token);
+  const file = json(r.getContentText()).id;
+  let old = file; /* what is left over: the version before, or this one when another device was faster */
+  const answer = locked(() => {
+    const row = findText(up.id);
+    if (!row) return { ok: true, unknown: 1 };
+    if (!hasFile(row, up.fc)) { old = row.file; row.file = file; row.fc = up.fc; saveText(row, props); }
+    return { ok: true, done: 1, fc: row.fc };
+  });
+  if (old) trashFile(old);
+  return answer;
+}
+
+function getFile(q, props) {
+  const found = locked(() => ({ row: findText(q.id) })), row = found.row;
+  if (found.error) return found;
+  if (!row || !row.file) return { ok: true, gone: 1 };
+  const from = num(q.from), url = 'drive/v3/files/' + row.file;
+  if (!from) {
+    const r = drive(url + '?fields=trashed'), code = r.getResponseCode();
+    if (code === 404 || code === 200 && json(r.getContentText()).trashed) {
+      /* Somebody deleted the file in Drive: a device that still has the text sends it again */
+      locked(() => { const now = findText(q.id); if (now && now.file === row.file) { now.file = ''; now.fc = 0; saveText(now, props); } return {}; });
+      return { ok: true, gone: 1 };
+    }
+  }
+  const r = drive(url + '?alt=media', { headers: { Range: 'bytes=' + from + '-' + (from + PART - 1) } }), h = r.getAllHeaders();
+  if (r.getResponseCode() !== 206 && r.getResponseCode() !== 200) throw new Error(driveError(r));
+  const bytes = r.getContent(), range = String(h['Content-Range'] || h['content-range'] || '');
+  return { ok: true, fc: row.fc, size: num(range.split('/')[1]) || bytes.length, data: Utilities.base64Encode(bytes) };
+}
+
+/* Books and pasted texts never change, a web page can be fetched again */
+function hasFile(row, fc) { return !!row.file && (row.kind !== 'url' || row.fc >= fc); }
+function findText(id) { return readTexts(textTab(SpreadsheetApp.getActiveSpreadsheet())).rows.find(r => r.id === id && !r.del); }
+function saveText(row, props) {
+  const sheet = textTab(SpreadsheetApp.getActiveSpreadsheet()), table = readTexts(sheet);
+  writeTexts(sheet, table.rows.map(r => r.id === row.id ? row : r), table.count);
+  props.setProperty('TREV', String(num(props.getProperty('TREV')) + 1));
+}
+function drive(path, o) {
+  return UrlFetchApp.fetch('https://www.googleapis.com/' + path, Object.assign({ muteHttpExceptions: true }, o,
+    { headers: Object.assign({ Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, o && o.headers) }));
+}
+function driveError(r) {
+  const e = json(r.getContentText());
+  return 'Google Drive answered ' + r.getResponseCode() + (e && e.error && e.error.message ? ': ' + e.error.message : '');
+}
+function trashFile(id) {
+  try { drive('drive/v3/files/' + id, { method: 'patch', contentType: 'application/json', payload: '{"trashed":true}' }); } catch (err) { console.warn(err); }
+}
+function folder(props) {
+  const had = props.getProperty('FOLDER');
+  if (had) {
+    const r = drive('drive/v3/files/' + had + '?fields=trashed'), code = r.getResponseCode();
+    if (code === 200 && !json(r.getContentText()).trashed) return had;
+    if (code !== 200 && code !== 404) throw new Error(driveError(r));
+  }
+  const r = drive('drive/v3/files?fields=id', { method: 'post', contentType: 'application/json',
+    payload: JSON.stringify({ name: FOLDER, mimeType: 'application/vnd.google-apps.folder' }) });
+  if (r.getResponseCode() !== 200) throw new Error(driveError(r));
+  const id = json(r.getContentText()).id;
+  props.setProperty('FOLDER', id);
+  return id;
+}
+
 /* ── Small helpers ── */
 function plain(s) { return s.replace(/[\u0591-\u05C7]/g, ''); }
 function num(x) { const n = Number(x); return isFinite(n) && n > 0 ? n : 0; }
@@ -258,6 +434,8 @@ function setup() {
   if (!days.getProtections(SpreadsheetApp.ProtectionType.SHEET).length)
     days.protect().setDescription('Filled in by the Hebrew Reader').setWarningOnly(true);
 
+  textTab(book);
+  folder(props);
   showConnect(book, props);
 }
 
@@ -269,7 +447,7 @@ function newKey() {
 }
 function secret() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40); }
 function showConnect(book, props) {
-  const s = book.getSheetByName(CONNECT) || book.insertSheet(CONNECT, 2);
+  const s = book.getSheetByName(CONNECT) || book.insertSheet(CONNECT, 3);
   s.setColumnWidth(1, 220); s.setColumnWidth(2, 720);
   s.getRange('A1:A4').setValues([['Connect a device'], ['1. Web app address'], ['2. Secret key'], ['3. Link for your devices']]);
   s.getRange('A1').setFontWeight('bold');
